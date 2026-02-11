@@ -54,6 +54,12 @@
                 );
 
                 const sfData = await sfResp.json();
+
+                if (sfData.errors) {
+                    console.error("GraphQL Errors:", sfData.errors);
+                    throw new Error("GraphQL Error");
+                }
+
                 if (sfData.data?.checkoutCreate?.checkout?.webUrl) {
                     window.location.href =
                         sfData.data.checkoutCreate.checkout.webUrl;
@@ -87,13 +93,14 @@
 >
     <!-- Image Gallery Section -->
     <div
-        class="relative group rounded-[32px] overflow-hidden bg-white border border-slate-200 shadow-2xl shadow-slate-200/50"
+        class="relative group rounded-[32px] overflow-hidden bg-white border border-slate-200 shadow-2xl shadow-slate-200/50 aspect-square"
     >
         {#if product.image_url}
             <img
                 src={product.image_url}
                 alt={product.title}
-                class="w-full h-auto object-cover transform transition-transform duration-700 group-hover:scale-105"
+                class="w-full h-full object-cover transform transition-transform duration-700 group-hover:scale-105"
+                style="view-transition-name: product-{product.handle};"
             />
         {:else}
             <div

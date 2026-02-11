@@ -1,4 +1,5 @@
 ---
+import { ClientRouter } from "astro:transitions";
 import SyncStatus from "../components/SyncStatus.svelte";
 import "../styles/global.css";
 
@@ -13,83 +14,169 @@ const { title } = Astro.props;
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="description" content="Astro description" />
+    <meta name="description" content="Premium Headless Commerce" />
     <meta name="viewport" content="width=device-width" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="generator" content={Astro.generator} />
     <title>{title}</title>
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@400;500;700;900&display=swap"
+      rel="stylesheet"
+    />
+    <ClientRouter />
+
+    <style is:global>
+      /* Custom scrollbar */
+      ::-webkit-scrollbar {
+        width: 8px;
+      }
+      ::-webkit-scrollbar-track {
+        background: #f1f5f9;
+      }
+      ::-webkit-scrollbar-thumb {
+        background: #cbd5e1;
+        border-radius: 4px;
+      }
+      ::-webkit-scrollbar-thumb:hover {
+        background: #94a3b8;
+      }
+    </style>
   </head>
-  <body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col font-sans">
+  <body
+    class="bg-gray-50 text-slate-900 min-h-screen flex flex-col font-sans antialiased selection:bg-indigo-500 selection:text-white"
+  >
     <!-- Header -->
     <header
-      class="fixed top-0 w-full z-40 bg-white/80 backdrop-blur-md border-b border-slate-200"
+      transition:persist="site-header"
+      class="fixed top-0 w-full z-50 bg-white/80 backdrop-blur-xl border-b border-slate-200/60 support-[backdrop-filter]:bg-white/60"
     >
       <div
-        class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4"
+        class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4"
       >
         <a
           href="/"
-          class="text-2xl font-black bg-gradient-to-r from-sky-600 to-indigo-600 bg-clip-text text-transparent hover:opacity-80 transition-opacity flex-shrink-0"
+          class="group flex items-center gap-2 text-2xl font-black tracking-tight"
         >
-          NEON STORE
+          <span
+            class="bg-gradient-to-br from-indigo-600 to-violet-600 bg-clip-text text-transparent group-hover:scale-105 transition-transform duration-300"
+          >
+            NEON
+          </span>
+          <span
+            class="text-slate-900 font-bold group-hover:text-indigo-600 transition-colors"
+            >STORE</span
+          >
         </a>
 
-        <div class="flex items-center gap-8">
+        <div class="flex items-center gap-6">
           <nav
-            class="hidden md:flex gap-8 text-sm font-semibold text-slate-600"
+            class="hidden md:flex items-center gap-1 p-1 bg-slate-100/50 rounded-full border border-slate-200/50 backdrop-blur-sm"
           >
-            <a href="/" class="hover:text-sky-600 transition-colors">Products</a
+            <a
+              href="/"
+              class="px-5 py-2 rounded-full text-sm font-semibold text-slate-600 hover:text-indigo-600 hover:bg-white hover:shadow-sm transition-all duration-200"
             >
+              Products
+            </a>
+            <a
+              href="/dashboard"
+              class="px-5 py-2 rounded-full text-sm font-semibold text-slate-600 hover:text-indigo-600 hover:bg-white hover:shadow-sm transition-all duration-200"
+            >
+              Dashboard
+            </a>
+            <div class="w-px h-4 bg-slate-300 mx-2"></div>
             <a
               href="/cart"
-              class="hover:text-sky-600 transition-colors flex items-center gap-2"
+              class="px-5 py-2 rounded-full text-sm font-semibold text-slate-600 hover:text-indigo-600 hover:bg-white hover:shadow-sm transition-all duration-200 flex items-center gap-2 group"
             >
-              Cart
+              <span>Cart</span>
               <span
                 id="cart-count"
-                class="bg-sky-500 text-white text-[10px] px-2 py-0.5 rounded-full"
+                class="bg-slate-900 text-white text-[10px] w-5 h-5 flex items-center justify-center rounded-full group-hover:bg-indigo-600 transition-colors"
                 >0</span
               >
             </a>
-            <a href="/dashboard" class="hover:text-sky-600 transition-colors"
-              >Dashboard</a
-            >
-            <a href="/install" class="hover:text-sky-600 transition-colors"
-              >Install</a
-            >
           </nav>
 
           <!-- Real-time Sync Indicator -->
           <div class="pl-4 border-l border-slate-200">
             <SyncStatus client:only="svelte" />
           </div>
+
+          <a
+            href="/install"
+            class="hidden md:inline-flex items-center justify-center px-4 py-2 text-sm font-bold text-white transition-all duration-200 bg-slate-900 border border-transparent rounded-full hover:bg-slate-700 hover:scale-105 active:scale-95 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-slate-900"
+          >
+            Login
+          </a>
         </div>
       </div>
     </header>
 
     <script>
-      // Simple client-side sync for cart counter across Astro pages
-      function updateCount() {
-        const cart = JSON.parse(localStorage.getItem("cart") || "[]");
-        const count = cart.reduce((acc, item) => acc + item.quantity, 0);
+      import { cart } from "../store/cart.js";
+
+      function updateCount(count) {
         const el = document.getElementById("cart-count");
-        if (el) el.innerText = count.toString();
+        if (el) {
+          el.innerText = count.toString();
+          // Add a subtle bounce animation
+          el.classList.add("scale-125");
+          setTimeout(() => el.classList.remove("scale-125"), 200);
+        }
       }
-      updateCount();
-      window.addEventListener("storage", updateCount);
-      setInterval(updateCount, 1000);
+
+      function initializeCart() {
+        // Subscribe to store updates
+        cart.subscribe((value) => {
+          const count = value.reduce((acc, item) => acc + item.quantity, 0);
+          updateCount(count);
+        });
+      }
+
+      // Initialize on first page load
+      initializeCart();
+
+      // Reinitialize after each navigation (required for View Transitions)
+      document.addEventListener("astro:page-load", () => {
+        initializeCart();
+      });
     </script>
 
     <main
-      class="flex-grow pt-24 pb-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full"
+      class="flex-grow pt-28 pb-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full"
     >
       <slot />
     </main>
 
     <footer
-      class="border-t border-slate-200 py-12 bg-white text-center text-slate-500 text-sm"
+      transition:persist="site-footer"
+      class="border-t border-slate-200 bg-white"
     >
-      <p>&copy; 2026 Neon SaaS Platform. Multi-tenant Real-time Sync Engine.</p>
+      <div
+        class="max-w-7xl mx-auto py-12 px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row justify-between items-center gap-6"
+      >
+        <div class="text-center md:text-left">
+          <span
+            class="text-lg font-black bg-gradient-to-br from-slate-800 to-slate-600 bg-clip-text text-transparent"
+            >NEON</span
+          >
+          <p class="text-slate-500 text-sm mt-1">Next-gen headless commerce.</p>
+        </div>
+        <div class="flex gap-8 text-sm font-medium text-slate-500">
+          <a href="#" class="hover:text-indigo-600 transition-colors"
+            >Documentation</a
+          >
+          <a href="#" class="hover:text-indigo-600 transition-colors">Support</a
+          >
+          <a href="#" class="hover:text-indigo-600 transition-colors">Terms</a>
+        </div>
+        <p class="text-slate-400 text-xs">&copy; 2026 Neon SaaS Platform.</p>
+      </div>
     </footer>
   </body>
 </html>

@@ -2,6 +2,7 @@ import { writable } from 'svelte/store';
 
 const isBrowser = typeof window !== 'undefined';
 
+// Initialize from local storage
 const initialCart = isBrowser ? JSON.parse(localStorage.getItem('cart') || '[]') : [];
 
 export const cart = writable(initialCart);
@@ -9,10 +10,12 @@ export const cart = writable(initialCart);
 if (isBrowser) {
     cart.subscribe(value => {
         localStorage.setItem('cart', JSON.stringify(value));
+        // Dispatch custom event for vanilla JS listeners (like in Layout.astro)
+        window.dispatchEvent(new CustomEvent('cart-updated'));
     });
 }
 
-export function addToCart(product) {
+export const addToCart = (product) => {
     cart.update(items => {
         const existingItem = items.find(item => item.shopify_id === product.shopify_id);
         if (existingItem) {
@@ -24,18 +27,18 @@ export function addToCart(product) {
         }
         return [...items, { ...product, quantity: 1 }];
     });
-}
+};
 
-export function removeFromCart(shopify_id) {
+export const removeFromCart = (shopify_id) => {
     cart.update(items => items.filter(item => item.shopify_id !== shopify_id));
-}
+};
 
-export function clearCart() {
+export const clearCart = () => {
     cart.set([]);
-}
+};
 
-export function updateQuantity(shopify_id, quantity) {
+export const updateQuantity = (shopify_id, quantity) => {
     cart.update(items => items.map(item =>
-        item.shopify_id === shopify_id ? { ...item, quantity } : item
+        item.shopify_id === shopify_id ? { ...item, quantity: Math.max(1, quantity) } : item
     ));
-}
+};

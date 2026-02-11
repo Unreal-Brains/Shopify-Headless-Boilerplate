@@ -1,5 +1,7 @@
 <script>
     export let product;
+    // Svelte 5 prop compatibility
+    let { ...rest } = $$props;
 
     const formatPrice = (price, currency) => {
         return new Intl.NumberFormat("en-IN", {
@@ -23,6 +25,7 @@
                     src={product.image_url}
                     alt={product.title}
                     class="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-110"
+                    style="view-transition-name: product-{product.handle};"
                 />
             {:else}
                 <div

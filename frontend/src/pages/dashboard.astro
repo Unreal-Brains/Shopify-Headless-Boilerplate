@@ -5,26 +5,50 @@ import DashboardComponent from "../components/Dashboard.svelte";
 const shop = Astro.url.searchParams.get("shop");
 ---
 
-<Layout title="Merchant Dashboard">
-  {!shop ? (
-    <div id="no-shop" class="p-12 text-center text-slate-500 py-32">
-      <div class="text-6xl mb-6">🏬</div>
-      <h2 class="text-2xl font-bold text-slate-800 mb-2">No Shop Specified</h2>
-      <p class="mb-8">Please install the app or enter your shop URL.</p>
-      <a href="/install" class="btn-primary">Go to Installation</a>
+<Layout title="Merchant Dashboard | Neon">
+  <div class="max-w-5xl mx-auto">
+    <div class="mb-12 text-center md:text-left">
+      <h1 class="text-4xl font-black text-slate-900 tracking-tight mb-2">
+        Merchant Dashboard
+      </h1>
+      <p class="text-slate-500 font-medium">
+        Manage your sync status and connected store.
+      </p>
     </div>
-    <script>
-       const savedShop = localStorage.getItem('last_shop');
-       if (savedShop && !window.location.search.includes('shop=')) {
-           window.location.href = `/dashboard?shop=${savedShop}`;
-       }
-    </script>
-  ) : (
-    <div class="space-y-4">
-      <script is:inline define:vars={{shop}}>
-          localStorage.setItem('last_shop', shop);
-      </script>
-      <DashboardComponent shop={shop} client:only="svelte" />
-    </div>
-  )}
+
+    {
+      !shop ? (
+        <div
+          id="no-shop"
+          class="bg-white rounded-3xl p-12 text-center border border-slate-200 shadow-xl shadow-slate-100 flex flex-col items-center justify-center min-h-[400px]"
+        >
+          <div class="w-24 h-24 bg-indigo-50 rounded-full flex items-center justify-center mb-6 text-4xl">
+            🏬
+          </div>
+          <h2 class="text-2xl font-bold text-slate-900 mb-3">
+            No Shop Connected
+          </h2>
+          <p class="mb-8 text-slate-500 max-w-md mx-auto">
+            We couldn't detect an active shop session. Please install the app or
+            connect your store manually.
+          </p>
+          <a
+            href="/install"
+            class="inline-flex items-center justify-center px-8 py-4 bg-indigo-600 text-white font-bold rounded-xl hover:bg-indigo-700 transition-all hover:scale-105 shadow-lg shadow-indigo-200"
+          >
+            Connect Store
+          </a>
+        </div>
+      ) : (
+        <div class="space-y-4">
+          <script is:inline define:vars={{ shop }}>
+            localStorage.setItem('last_shop', shop);
+          </script>
+          <div class="bg-white rounded-3xl border border-slate-200 shadow-xl shadow-slate-100 overflow-hidden">
+            <DashboardComponent shop={shop} client:only="svelte" />
+          </div>
+        </div>
+      )
+    }
+  </div>
 </Layout>

@@ -14,6 +14,18 @@ A modern, full-stack headless Shopify boilerplate featuring a **FastAPI** backen
 
 ---
 
+### ⚡ Easy Start (macOS)
+The simplest way to get everything running is using the provided automation scripts:
+
+```bash
+# 1. Start the management menu
+./dev.sh
+```
+- **Option 1**: Opens Backend, Frontend, and ngrok in **3 separate Terminal tabs** automatically.
+- It will also handle initial setup (creating Python `venv`, running `npm install`, and copying `.env` from examples) if it's your first time.
+
+---
+
 ### 2. Shopify App Setup
 To connect this boilerplate to Shopify, you must create a custom application in the Shopify Partners Dashboard:
 

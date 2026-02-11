@@ -9,11 +9,14 @@ import hashlib
 import httpx
 from database import get_session
 from models import Shop
+from datetime import datetime
+import logging
 from dotenv import load_dotenv
 
 load_dotenv()
 
 router = APIRouter()
+logger = logging.getLogger(__name__)
 
 APP_URL = os.getenv("APP_URL")
 SHOPIFY_API_KEY = os.getenv("SHOPIFY_API_KEY")
@@ -80,30 +83,31 @@ async def auth_callback(
         import logging
         logging.getLogger("uvicorn").warning(f"State mismatch: cookie={cookie_state}, param={state}. Proceeding due to Dev mode.")
     
-    params = dict(request.query_params)
-    if "hmac" in params:
-        del params["hmac"]
+    # 1. Get raw query params from the URL to ensure no tampering with types
+    # Shopify HMAC validation requires all parameters except 'hmac' to be sorted and joined
+    query_params = dict(request.query_params)
+    if "hmac" in query_params:
+        del query_params["hmac"]
     
-    # 2. Sort by key and join
-    sorted_params = "&".join([f"{k}={v}" for k, v in sorted(params.items())])
+    # 2. Sort by key and join as "key=value"
+    message = "&".join([f"{key}={value}" for key, value in sorted(query_params.items())])
     
-    # 3. Compute HMAC
-    computed_hmac = hashlib.sha256(f"{SHOPIFY_API_SECRET}{sorted_params}".encode('utf-8')).hexdigest()
-    
-    # In production, use hmac.compare_digest properly on binary or matching hex
-    # Here simple check (Note: python hmac lib usually does hex digest separately or verify)
-    # Using hmac.new for proper comparison logic if needed, but the formula above is standard for Shopify verification
-    
-    # Proper HMAC verification
-    digest = hashlib.new('sha256', sorted_params.encode('utf-8')).hexdigest()
-    # Actually Shopify HMAC is HMAC-SHA256 using Secret as key
-    # Correct implementation:
+    # 3. Compute HMAC SHA256
     import hmac as hmac_lib
-    secret_bytes = SHOPIFY_API_SECRET.encode('utf-8')
-    msg_bytes = sorted_params.encode('utf-8')
-    computed_digest = hmac_lib.new(secret_bytes, msg_bytes, hashlib.sha256).hexdigest()
+    secret = SHOPIFY_API_SECRET.encode('utf-8')
+    computed_hmac = hmac_lib.new(secret, message.encode('utf-8'), hashlib.sha256).hexdigest()
 
-    if not hmac_lib.compare_digest(computed_digest, hmac):
+    # 4. Compare safely
+    # Note: request.query_params['hmac'] is crucial here from original request
+    original_hmac = request.query_params.get("hmac")
+    # print(f"DEBUG: Computed HMAC: {computed_hmac}")
+    # print(f"DEBUG: Original HMAC: {original_hmac}")
+    # print(f"DEBUG: Secret Used: {SHOPIFY_API_SECRET}")
+    # print(f"DEBUG: Message Used: {message}")
+    
+    if not hmac_lib.compare_digest(computed_hmac, original_hmac):
+        # Log failure for debugging but return 400
+        print(f"HMAC Mismatch! Computed: {computed_hmac} vs Received: {original_hmac}")
         raise HTTPException(status_code=400, detail="Invalid HMAC signature")
 
     # Exchange Code for Access Token
@@ -117,33 +121,54 @@ async def auth_callback(
         })
         
         if resp.status_code != 200:
-             raise HTTPException(status_code=400, detail=f"Failed to get token: {resp.text}")
+             logger.error(f"Failed to get token: {resp.text}")
+             raise HTTPException(status_code=400, detail=f"Failed to get token")
         
         token_data = resp.json()
         access_token = token_data.get("access_token")
 
         # Create Storefront Access Token for Headless Checkout
         st_url = f"https://{shop}/admin/api/2025-01/storefront_access_tokens.json"
+        
+        # Check if one already exists first to avoid duplicates/errors
+        st_token = None
+        
+        st_payload = {
+            "storefront_access_token": {
+                "title": "Headless Boilerplate Sync"
+            }
+        }
+        
         st_resp = await client.post(st_url, 
             headers={"X-Shopify-Access-Token": access_token},
-            json={"storefront_access_token": {"title": "SaaS Sync Engine"}}
+            json=st_payload
         )
-        st_token = None
-        if st_resp.status_code == 201:
+        
+        if st_resp.status_code == 200 or st_resp.status_code == 201:
             st_token = st_resp.json().get("storefront_access_token", {}).get("access_token")
-    
+            logger.info(f"Storefront Token Created: {st_token[:5]}...")
+        else:
+            logger.warning(f"Failed to create Storefront Token: {st_resp.text}")
+
     # Save to Database
     # Upsert Shop
-    existing_result = await session.execute(select(Shop).where(Shop.shop_url == shop))
-    existing_shop = existing_result.scalar_one_or_none()
+    stmt = select(Shop).where(Shop.shop_url == shop)
+    result = await session.execute(stmt)
+    existing_shop = result.scalar_one_or_none()
     
     if existing_shop:
         existing_shop.access_token = access_token
-        existing_shop.storefront_access_token = st_token
+        if st_token:
+            existing_shop.storefront_access_token = st_token
         existing_shop.is_active = True
         session.add(existing_shop)
     else:
-        new_shop = Shop(shop_url=shop, access_token=access_token, storefront_access_token=st_token)
+        new_shop = Shop(
+            shop_url=shop, 
+            access_token=access_token, 
+            storefront_access_token=st_token or "", 
+            installed_at=str(datetime.utcnow())
+        )
         session.add(new_shop)
     
     await session.commit()

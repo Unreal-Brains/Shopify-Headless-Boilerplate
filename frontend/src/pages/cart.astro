@@ -1,0 +1,8 @@
+---
+import Layout from "../layouts/Layout.astro";
+import CartComponent from "../components/Cart.svelte";
+---
+
+<Layout title="Your Cart | Neon Store">
+    <CartComponent client:only="svelte" />
+</Layout>

@@ -1,0 +1,97 @@
+---
+import Layout from "../layouts/Layout.astro";
+---
+
+<Layout title="Install Shopify Sync Engine">
+    <div class="min-h-screen flex items-center justify-center bg-slate-50 px-4">
+        <div
+            class="max-w-md w-full bg-white border border-slate-200 rounded-3xl p-10 shadow-2xl shadow-slate-200"
+        >
+            <div class="text-center mb-10">
+                <div
+                    class="w-16 h-16 bg-sky-100 rounded-2xl flex items-center justify-center mx-auto mb-6"
+                >
+                    <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        class="h-8 w-8 text-sky-600"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                    >
+                        <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="2"
+                            d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                    </svg>
+                </div>
+                <h1 class="text-3xl font-black text-slate-900 mb-2">
+                    Connect Store
+                </h1>
+                <p class="text-slate-500 font-medium">
+                    Sync Engine SaaS Platform
+                </p>
+            </div>
+
+            <form id="install-form" class="space-y-6">
+                <div>
+                    <label
+                        for="shop_url"
+                        class="block text-sm font-bold text-slate-700 mb-2"
+                        >Shopify Domain</label
+                    >
+                    <input
+                        type="text"
+                        id="shop_url"
+                        name="shop_url"
+                        placeholder="store-name.myshopify.com"
+                        required
+                        class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-4 text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition-all font-medium"
+                    />
+                    <p
+                        class="text-[10px] text-slate-400 mt-3 uppercase font-bold tracking-widest"
+                    >
+                        Format: name.myshopify.com
+                    </p>
+                </div>
+
+                <button
+                    type="submit"
+                    class="w-full py-4 bg-slate-900 hover:bg-slate-800 text-white font-black rounded-2xl shadow-xl shadow-slate-200 transform transition active:scale-95"
+                >
+                    Begin Installation
+                </button>
+            </form>
+        </div>
+    </div>
+</Layout>
+
+<script>
+    const form = document.getElementById("install-form");
+    if (form) {
+        form.addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const shopUrl = (
+                document.getElementById("shop_url") as HTMLInputElement
+            ).value;
+
+            // Call Backend Auth Endpoint
+            // Backend returns { url: "https://...oauth..." }
+            try {
+                const response = await fetch(
+                    `http://localhost:8000/auth?shop=${shopUrl}`,
+                );
+                const data = await response.json();
+
+                if (data.url) {
+                    window.location.href = data.url; // Redirect to Shopify OAuth
+                } else {
+                    alert("Failed to initiate install.");
+                }
+            } catch (err) {
+                console.error(err);
+                alert("Backend connection error. Ensure FastAPI is running.");
+            }
+        });
+    }
+</script>

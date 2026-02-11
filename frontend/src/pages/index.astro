@@ -1,0 +1,94 @@
+---
+// Server-side Data Fetching
+import Layout from "../layouts/Layout.astro";
+import ProductCard from "../components/ProductCard.svelte";
+
+let products = [];
+let error: string | null = null;
+
+try {
+    const response = await fetch("http://localhost:8000/api/products");
+    if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+    }
+    products = await response.json();
+} catch (e) {
+    console.error("Failed to fetch products", e);
+    error =
+        "Unable to connect to the backend. Please ensure the server is running at localhost:8000";
+}
+---
+
+<Layout title="Neon Store | Home">
+    <section class="text-center mb-24 space-y-6 pt-12">
+        <h1
+            class="text-6xl md:text-8xl font-black text-slate-900 tracking-tighter leading-none"
+        >
+            Modern <span
+                class="bg-gradient-to-r from-sky-600 to-indigo-600 bg-clip-text text-transparent"
+                >Shopping</span
+            >
+        </h1>
+        <p class="text-xl text-slate-500 max-w-2xl mx-auto font-medium">
+            Discover a curated collection of products from synced Shopify
+            stores. Experience the speed of headless commerce.
+        </p>
+    </section>
+
+    {
+        error ? (
+            <div class="bg-rose-50 border border-rose-100 rounded-3xl p-12 text-center max-w-2xl mx-auto shadow-2xl shadow-rose-100">
+                <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    class="h-16 w-16 text-rose-500 mx-auto mb-6"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                >
+                    <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
+                    />
+                </svg>
+                <h2 class="text-3xl font-black text-rose-900 mb-4">
+                    Connection Failed
+                </h2>
+                <p class="text-rose-700 font-medium mb-8">{error}</p>
+                <button
+                    onclick="location.reload()"
+                    class="px-8 py-3 bg-rose-600 text-white font-bold rounded-xl hover:bg-rose-700 transition-colors"
+                >
+                    Retry Connection
+                </button>
+            </div>
+        ) : (
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-10">
+                {products.map((product) => (
+                    <ProductCard product={product} client:visible />
+                ))}
+            </div>
+        )
+    }
+
+    {
+        !error && products.length === 0 && (
+            <div class="text-center py-32 bg-white border border-slate-200 rounded-[40px] shadow-sm">
+                <div class="text-6xl mb-6">🏜️</div>
+                <h2 class="text-2xl font-black text-slate-900 mb-2">
+                    The store is empty
+                </h2>
+                <p class="text-slate-500 font-medium mb-10">
+                    Start by syncing a Shopify store via the merchant dashboard.
+                </p>
+                <a
+                    href="/install"
+                    class="px-10 py-4 bg-slate-900 text-white font-black rounded-2xl hover:bg-slate-800 transition-all"
+                >
+                    Go to Installation
+                </a>
+            </div>
+        )
+    }
+</Layout>

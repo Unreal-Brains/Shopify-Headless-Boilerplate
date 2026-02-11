@@ -1,0 +1,78 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import ProductDetails from "../../components/ProductDetails.svelte";
+
+const { handle } = Astro.params;
+
+let product: any = null;
+let error: string | null = null;
+
+try {
+    const response = await fetch(
+        `http://localhost:8000/api/products/${handle}`,
+    );
+    if (response.ok) {
+        product = await response.json();
+    } else if (response.status !== 404) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+    }
+} catch (e) {
+    console.error("Failed to fetch product", e);
+    error = "Unable to connect to the backend.";
+}
+---
+
+<Layout
+    title={product
+        ? product.title
+        : error
+          ? "Backend Error"
+          : "Product Not Found"}
+>
+    {
+        error ? (
+            <div class="py-32 text-center">
+                <div class="inline-block p-6 rounded-2xl bg-red-500/10 border border-red-500/20 max-w-lg mx-auto backdrop-blur-sm">
+                    <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        class="h-12 w-12 text-red-500 mx-auto mb-4"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                    >
+                        <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="2"
+                            d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
+                        />
+                    </svg>
+                    <h1 class="text-3xl font-bold text-red-500 mb-2">
+                        Backend Connection Error
+                    </h1>
+                    <p class="text-red-300 mb-6">{error}</p>
+                    <a
+                        href="/"
+                        class="px-6 py-2 bg-red-600 hover:bg-red-700 text-white font-semibold rounded-lg transition-colors"
+                    >
+                        Return Home
+                    </a>
+                </div>
+            </div>
+        ) : product ? (
+            <ProductDetails product={product} client:load />
+        ) : (
+            <div class="text-center py-32">
+                <h1 class="text-4xl font-bold text-slate-500">
+                    Product Not Found
+                </h1>
+                <a
+                    href="/"
+                    class="mt-4 inline-block text-cyan-400 hover:text-white underline"
+                >
+                    Back to Home
+                </a>
+            </div>
+        )
+    }
+</Layout>

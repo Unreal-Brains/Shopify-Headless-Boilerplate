@@ -1,0 +1,30 @@
+---
+import Layout from "../layouts/Layout.astro";
+import DashboardComponent from "../components/Dashboard.svelte";
+
+const shop = Astro.url.searchParams.get("shop");
+---
+
+<Layout title="Merchant Dashboard">
+  {!shop ? (
+    <div id="no-shop" class="p-12 text-center text-slate-500 py-32">
+      <div class="text-6xl mb-6">🏬</div>
+      <h2 class="text-2xl font-bold text-slate-800 mb-2">No Shop Specified</h2>
+      <p class="mb-8">Please install the app or enter your shop URL.</p>
+      <a href="/install" class="btn-primary">Go to Installation</a>
+    </div>
+    <script>
+       const savedShop = localStorage.getItem('last_shop');
+       if (savedShop && !window.location.search.includes('shop=')) {
+           window.location.href = `/dashboard?shop=${savedShop}`;
+       }
+    </script>
+  ) : (
+    <div class="space-y-4">
+      <script is:inline define:vars={{shop}}>
+          localStorage.setItem('last_shop', shop);
+      </script>
+      <DashboardComponent shop={shop} client:only="svelte" />
+    </div>
+  )}
+</Layout>

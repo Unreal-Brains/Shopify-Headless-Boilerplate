@@ -122,3 +122,8 @@ Update the `APP_URL` in your backend `.env` to match the ngrok URL.
 - **HMAC Verification**: All webhooks and OAuth callbacks are verified for authenticity.
 - **Environment Isolation**: Secrets are managed via `.env` files (gitignored).
 - **CORS Config**: Pre-configured to allow requests from specific origins.
+
+## 📄 License
+MIT, see [LICENSE](LICENSE). Free for personal and commercial use, including client stores.
+
+Built by [Unreal Brains](https://unrealbrains.com). Product page: https://unrealbrains.com/boilerplates/shopify-headless
